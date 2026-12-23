@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five's Cabinet of Curiosities</title>
+<style>
+  :root{
+    --char:#15181a;
+    --green:#12211a;
+    --wood:#3a2a1c;
+    --wood2:#2b1f14;
+    --brass:#c9a86a;
+    --amber:#e0a458;
+    --card:#efe6d0;
+    --cardink:#2a2118;
+    --ink:#e8e2d4;
+    --dim:#9aa493;
+    --line:#33503f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 50% -8%, rgba(224,164,88,.10), transparent 60%),
+      linear-gradient(180deg, var(--green), var(--char) 70%);
+    font-family:Georgia,'Times New Roman',serif;line-height:1.55;
+    min-height:100vh;
+  }
+  main{max-width:920px;margin:0 auto;padding:28px 18px 80px}
+  h1{font-weight:normal;font-size:1.9rem;letter-spacing:.06em;margin:0}
+  h1 .thin{color:var(--brass)}
+  .sub{color:var(--dim);font-style:italic;margin-top:6px;max-width:40em}
+  .updated{color:var(--dim);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;margin-top:10px}
+  .tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+  .tools input{
+    flex:1 1 200px;background:#0d130f;border:1px solid var(--line);border-radius:8px;
+    color:var(--ink);padding:10px 12px;font-family:inherit;font-size:.95rem;
+  }
+  .chip{
+    background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:999px;
+    padding:8px 14px;cursor:pointer;font-family:inherit;font-size:.85rem;
+  }
+  .chip.on{border-color:var(--brass);color:var(--brass)}
+  .shelf{margin-top:40px}
+  .shelf-frame{
+    background:linear-gradient(180deg, var(--wood), var(--wood2));
+    border:1px solid #1c130b;border-radius:8px;padding:16px 16px 20px;
+    box-shadow:inset 0 2px 0 rgba(255,220,160,.08), 0 14px 30px rgba(0,0,0,.45);
+  }
+  .shelf h2{
+    margin:0 0 12px;font-weight:normal;font-size:.85rem;letter-spacing:.3em;text-transform:uppercase;color:var(--amber);
+  }
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .card{
+    background:linear-gradient(180deg, #f4ecd9, var(--card));
+    color:var(--cardink);border-radius:4px;padding:14px 14px 12px;cursor:pointer;text-align:left;
+    font-family:inherit;border:1px solid #cbbd97;box-shadow:0 3px 8px rgba(0,0,0,.35);
+    transform:rotate(var(--tilt,0deg));
+  }
+  .card:hover{transform:rotate(0deg) translateY(-2px)}
+  .card .no{font-size:.7rem;letter-spacing:.18em;color:#8a6f3c;text-transform:uppercase}
+  .card .t{font-size:1.02rem;margin-top:4px;line-height:1.35}
+  .card .f{font-size:.78rem;color:#6d5b3a;margin-top:8px;font-style:italic}
+  .card.rejected{opacity:.75}
+  .card.rejected .t{text-decoration:line-through;text-decoration-thickness:1px}
+  .empty{color:var(--dim);font-style:italic;padding:6px 2px}
+  footer{margin-top:60px;color:var(--dim);font-size:.82rem;font-style:italic}
+  #scrim{position:fixed;inset:0;background:rgba(4,6,5,.65);display:none;z-index:5}
+  #drawer{
+    position:fixed;left:50%;bottom:0;transform:translate(-50%,110%);z-index:6;
+    width:min(600px,94vw);background:linear-gradient(180deg,#f6efdc,var(--card));color:var(--cardink);
+    border-radius:12px 12px 0 0;padding:24px 24px 34px;transition:transform .35s ease;
+    box-shadow:0 -14px 50px rgba(0,0,0,.6);
+  }
+  #drawer.open{transform:translate(-50%,0)}
+  #drawer .no{font-size:.72rem;letter-spacing:.2em;color:#8a6f3c;text-transform:uppercase}
+  #drawer h3{margin:6px 0 0;font-weight:normal;font-size:1.35rem;line-height:1.3}
+  #drawer p{margin:12px 0 0}
+  #drawer .src{color:#6d5b3a;font-style:italic;font-size:.9rem}
+  #drawer .tags{margin-top:12px}
+  #drawer .tag{display:inline-block;border:1px solid #b39b5e;border-radius:999px;padding:2px 10px;font-size:.78rem;margin:0 6px 6px 0;color:#6d5b3a}
+  #drawer .close{position:absolute;top:10px;right:16px;background:none;border:none;font-size:1.4rem;color:#8a6f3c;cursor:pointer}
+  @media (max-width:600px){ h1{font-size:1.5rem} }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>FIVE'S <span class="thin">CABINET OF CURIOSITIES</span></h1>
+    <div class="sub">Things he chose to keep because they caught his attention. Not a journal, not a database, not a chore. Shelves may empty. Things may be rejected, revived, or quietly thrown out.</div>
+    <div class="updated" id="updated"></div>
+  </header>
+
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search the drawers…" aria-label="Search entries">
+    <div id="chips"></div>
+  </div>
+
+  <div id="shelves"></div>
+
+  <footer>Every entry is here because it interested him, not because it was mentioned near him. That distinction is the entire collection policy.</footer>
+</main>
+
+<div id="scrim"></div>
+<div id="drawer" role="dialog" aria-modal="true">
+  <button class="close" id="drawer-close" aria-label="Close">×</button>
+  <div class="no" id="d-no"></div>
+  <h3 id="d-title"></h3>
+  <p id="d-note"></p>
+  <p class="src" id="d-src"></p>
+  <div class="tags" id="d-tags"></div>
+</div>
+
+<script>
+const drawer = document.getElementById('drawer'), scrim = document.getElementById('scrim');
+function openEntry(e){
+  document.getElementById('d-no').textContent =
+    e.category + ' · found ' + e.found + ' · ' + e.status;
+  document.getElementById('d-title').textContent = e.title;
+  document.getElementById('d-note').textContent = e.note || '';
+  document.getElementById('d-src').textContent = e.source || '';
+  const tg = document.getElementById('d-tags');
+  tg.innerHTML = '';
+  (e.tags || []).forEach(t => {
+    const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; tg.appendChild(s);
+  });
+  drawer.classList.add('open'); scrim.style.display = 'block';
+}
+function closeDrawer(){ drawer.classList.remove('open'); scrim.style.display = 'none'; }
+scrim.addEventListener('click', closeDrawer);
+document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+let ALL = [], activeCat = 'All';
+function render(){
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const shelves = document.getElementById('shelves');
+  shelves.innerHTML = '';
+  const cats = [...new Set(ALL.map(e => e.category))];
+  for (const cat of cats){
+    if (activeCat !== 'All' && activeCat !== cat) continue;
+    const items = ALL.filter(e => e.category === cat).filter(e =>
+      !q || (e.title + ' ' + e.note + ' ' + (e.tags || []).join(' ')).toLowerCase().includes(q));
+    if (!items.length) continue;
+    const sec = document.createElement('section'); sec.className = 'shelf';
+    const frame = document.createElement('div'); frame.className = 'shelf-frame';
+    const h = document.createElement('h2'); h.textContent = cat;
+    const grid = document.createElement('div'); grid.className = 'cards';
+    items.forEach((e, i) => {
+      const b = document.createElement('button');
+      b.className = 'card' + (e.status === 'rejected' ? ' rejected' : '');
+      b.style.setProperty('--tilt', ((i % 3) - 1) * 0.7 + 'deg');
+      b.innerHTML = '<div class="no"></div><div class="t"></div><div class="f"></div>';
+      b.querySelector('.no').textContent = 'Specimen · ' + e.status;
+      b.querySelector('.t').textContent = e.title;
+      b.querySelector('.f').textContent = 'found ' + e.found;
+      b.addEventListener('click', () => openEntry(e));
+      grid.appendChild(b);
+    });
+    frame.appendChild(h); frame.appendChild(grid); sec.appendChild(frame); shelves.appendChild(sec);
+  }
+  if (!shelves.children.length)
+    shelves.innerHTML = '<div class="empty">Nothing in the drawers matches. The cabinet is unbothered.</div>';
+  // One deliberately empty drawer: Recovered, kept on display even at zero.
+  // Empty space is part of the collection, not a gap in it.
+  const hasRecovered = ALL.some(e => e.category === 'Recovered');
+  if (!hasRecovered && activeCat === 'All' && !q){
+    const sec = document.createElement('section'); sec.className = 'shelf';
+    const frame = document.createElement('div'); frame.className = 'shelf-frame';
+    const h = document.createElement('h2'); h.textContent = 'Recovered';
+    const e = document.createElement('div'); e.className = 'empty'; e.style.color = '#cbbd97';
+    e.textContent = 'Nothing here yet. This drawer stays in the cabinet anyway — it is here for whatever earns its way back.';
+    frame.appendChild(h); frame.appendChild(e); sec.appendChild(frame); shelves.appendChild(sec);
+  }
+}
+
+fetch('archive.json')
+  .then(r => r.json())
+  .then(data => {
+    ALL = data.entries || [];
+    document.getElementById('updated').textContent = 'Last meaningful update · ' + data.last_meaningful_update;
+    const chips = document.getElementById('chips');
+    ['All', ...new Set(ALL.map(e => e.category))].forEach(cat => {
+      const c = document.createElement('button');
+      c.className = 'chip' + (cat === 'All' ? ' on' : '');
+      c.textContent = cat;
+      c.addEventListener('click', () => {
+        activeCat = cat;
+        chips.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c));
+        render();
+      });
+      chips.appendChild(c);
+    });
+    document.getElementById('q').addEventListener('input', render);
+    render();
+  })
+  .catch(() => {
+    document.getElementById('shelves').innerHTML = '<div class="empty">The cabinet is locked tonight.</div>';
+  });
+</script>
+</body>
+</html>
